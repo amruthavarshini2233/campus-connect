@@ -51,28 +51,39 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void initializeUsers() {
-        if (!userRepository.existsByEmailIgnoreCase(adminEmail)) {
-            User admin = new User(
+        User admin = userRepository.findByEmailIgnoreCase(adminEmail).orElse(null);
+        if (admin == null) {
+            admin = new User(
                     "Campus Administrator",
                     adminEmail.trim().toLowerCase(),
                     passwordEncoder.encode(adminPassword),
                     "ADMIN-01",
                     Role.ROLE_ADMIN
             );
-            userRepository.save(admin);
-            log.info("Initialized default administrator account: {}", adminEmail);
+        } else {
+            admin.setPassword(passwordEncoder.encode(adminPassword));
+            admin.setRole(Role.ROLE_ADMIN);
+            admin.setEnabled(true);
         }
+        userRepository.save(admin);
+        log.info("Synchronized administrator account: {}", adminEmail);
 
-        if (!userRepository.existsByEmailIgnoreCase("student@college.edu")) {
-            User student1 = new User(
+        User student1 = userRepository.findByEmailIgnoreCase("student@college.edu").orElse(null);
+        if (student1 == null) {
+            student1 = new User(
                     "Aarav Sharma",
                     "student@college.edu",
                     passwordEncoder.encode("Student@123"),
                     "21CS001",
                     Role.ROLE_STUDENT
             );
-            userRepository.save(student1);
+        } else {
+            student1.setPassword(passwordEncoder.encode("Student@123"));
+            student1.setRole(Role.ROLE_STUDENT);
+            student1.setEnabled(true);
         }
+        userRepository.save(student1);
+        log.info("Synchronized demo student account: student@college.edu");
 
         if (!userRepository.existsByEmailIgnoreCase("diya.patel@college.edu")) {
             User student2 = new User(
