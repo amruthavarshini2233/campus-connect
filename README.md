@@ -66,16 +66,16 @@ The project satisfies an end-to-end DevOps case study workflow:
 
 ```mermaid
 flowchart LR
-    A[Developer Workstation] -->|1. Git Commit & Push| B[GitHub Repository]
-    B -->|2. Webhook / SCM Poll| C[Jenkins CI/CD Server]
-    subgraph Jenkins Pipeline
-        C1[Compile Code] --> C2[Run 59 JUnit Tests]
-        C2 --> C3[Package JAR]
-        C3 --> C4[Build Docker Image]
+    A["Developer Workstation"] -->|1. Git Commit & Push| B["GitHub Repository"]
+    B -->|2. Webhook / SCM Poll| C["Jenkins CI/CD Server"]
+    subgraph Pipeline ["Jenkins Pipeline Stages"]
+        C1["Compile Code"] --> C2["Run 59 Tests"]
+        C2 --> C3["Package JAR"]
+        C3 --> C4["Build Docker Image"]
     end
-    C --> Jenkins Pipeline
-    Jenkins Pipeline -->|3. Container Image| D[Docker Engine]
-    D -->|4. Deploy Container| E[CampusConnect Web App :8081]
+    C --> C1
+    C4 -->|3. Container Image| D["Docker Engine"]
+    D -->|4. Deploy Container| E["CampusConnect App :8082"]
 ```
 
 1. **Version Control**: Git for branch management and GitHub for remote repository hosting.
