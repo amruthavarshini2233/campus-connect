@@ -88,8 +88,24 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void initializeEvents() {
-        if (eventRepository.count() > 0) {
-            log.info("Database already contains {} events. Skipping demo event seeding.", eventRepository.count());
+        List<Event> upcoming = eventRepository.findByEventDateGreaterThanEqualOrderByEventDateAscStartTimeAsc(LocalDate.now());
+        if (eventRepository.count() > 0 && !upcoming.isEmpty()) {
+            log.info("Database already contains {} events ({} upcoming). Skipping demo event seeding.", eventRepository.count(), upcoming.size());
+            return;
+        }
+
+        if (eventRepository.count() > 0 && upcoming.isEmpty()) {
+            log.info("Existing events have passed their scheduled dates. Refreshing to upcoming dates...");
+            List<Event> existing = eventRepository.findAll();
+            int offset = 4;
+            for (Event ev : existing) {
+                ev.setEventDate(LocalDate.now().plusDays(offset));
+                ev.setRegistrationDeadline(LocalDate.now().plusDays(offset - 1).atTime(23, 59));
+                ev.setStatus(com.campusconnect.campusconnect.model.EventStatus.OPEN);
+                eventRepository.save(ev);
+                offset += 5;
+            }
+            log.info("Successfully refreshed {} events to future dates!", existing.size());
             return;
         }
 
