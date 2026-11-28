@@ -52,6 +52,7 @@ The project features a complete **DevOps CI/CD Automation Pipeline** spanning Gi
   - [3. Running Full Stack with Docker Compose](#3-running-full-stack-with-docker-compose)
 - [⚙️ Prerequisites & Environment Setup](#️-prerequisites--environment-setup)
 - [🔐 Default System Credentials](#-default-system-credentials)
+- [🔨 Apache Maven Build System & Lifecycle](#-apache-maven-build-system--lifecycle)
 - [📚 Dependencies Usage Specification](#-dependencies-usage-specification)
 - [🧪 Testing & Quality Assurance](#-testing--quality-assurance)
 - [📄 License](#-license)
@@ -296,6 +297,71 @@ Default accounts are automatically seeded on application startup:
 | **Administrator** | `admin@campusconnect.edu` | `Admin@12345` | `/admin/**` (Full Administrative Suite) |
 | **Student (Demo)** | `student@college.edu` | `Student@123` | `/explore`, `/events/**`, `/my-registrations/**` |
 | **Guest Student** | `diya.patel@college.edu` | `Student@123` | Student Portal Access |
+
+---
+
+## 🔨 Apache Maven Build System & Lifecycle
+
+**Apache Maven** is the project comprehension and build automation tool driving CampusConnect. It handles dependency resolution, Java 21 compilation, automated test execution, packaging, and integration with both the **Jenkins CI/CD pipeline** and **Docker multi-stage builds**.
+
+```mermaid
+flowchart LR
+    POM["pom.xml\n(Config & Dependencies)"] --> Clean["1. clean\n(Wipe target/)"]
+    Clean --> Compile["2. compile\n(Compile Java 21)"]
+    Compile --> Test["3. test\n(Run 59 JUnit Tests)"]
+    Test --> Pkg["4. package\n(Create JAR)"]
+    Pkg --> Repack["5. spring-boot-maven-plugin\n(Embed Tomcat & Dependencies)"]
+    Repack --> Artifact["target/campusconnect-0.0.1-SNAPSHOT.jar"]
+```
+
+### 1. Why Maven Wrapper (`mvnw` / `mvnw.cmd`)?
+CampusConnect bundles the official **Maven Wrapper**, providing key architectural advantages:
+- **Zero Pre-Installation Required**: Neither developers nor Jenkins CI/CD agents need Apache Maven installed on their host machine. The wrapper automatically downloads and verifies the official Maven binary (`3.9.x`) on first execution.
+- **Deterministic Builds**: Eliminates version drift and environment-specific discrepancies between local development laptops, the Jenkins Windows build service, and the Docker Alpine Linux builder.
+- **Cross-Platform Execution**:
+  - **Windows (PowerShell / CMD)**: `.\mvnw.cmd <goals>`
+  - **Linux / macOS / Alpine Container**: `./mvnw <goals>`
+
+### 2. Maven Standard Directory Layout
+CampusConnect strictly adheres to standard Maven project directory conventions:
+
+| Path / Directory | Role & Description |
+| :--- | :--- |
+| **`pom.xml`** | Project Object Model declaring Spring Boot parent `4.0.9`, Java 21 properties, dependencies, and plugins. |
+| **`.mvn/wrapper/`** | Contains wrapper configuration (`maven-wrapper.properties`) and runtime JAR. |
+| **`src/main/java/`** | Application production source code, Spring MVC controllers, services, repositories, and entities. |
+| **`src/main/resources/`** | Static assets (`/css`), Thymeleaf HTML view templates (`/templates`), and `application.properties`. |
+| **`src/test/java/`** | Automated unit and integration test suites (JUnit 5, MockMvc, Spring Security Test). |
+| **`target/`** | Generated build output directory containing compiled `.class` files, Surefire test reports, and final JAR. |
+
+### 3. Essential Maven Lifecycle Commands
+
+| Command | Lifecycle Phase | Operational Purpose in CampusConnect |
+| :--- | :--- | :--- |
+| `.\mvnw.cmd clean` | Clean | Deletes the `target/` directory, wiping previously compiled classes and old JAR artifacts. |
+| `.\mvnw.cmd compile` | Compile | Compiles Java 21 source classes from `src/main/java` to `target/classes`. |
+| `.\mvnw.cmd test-compile` | Test Compile | Compiles test source classes from `src/test/java` to `target/test-classes`. |
+| `.\mvnw.cmd test` | Test | Executes all 59 JUnit 5 test cases and produces XML test reports in `target/surefire-reports/`. |
+| `.\mvnw.cmd package` | Package | Compiles code, runs all tests, and packages the production executable fat JAR into `target/`. |
+| `.\mvnw.cmd package -DskipTests` | Package | Compiles and packages the JAR while skipping tests (used in Docker builds for speed). |
+| `.\mvnw.cmd spring-boot:run` | Plugin Goal | Starts the application locally in development mode on port `8081` with live reload support. |
+| `.\mvnw.cmd dependency:tree` | Dependency Goal | Outputs the complete hierarchical tree of direct and transitive dependencies to detect version conflicts. |
+| `.\mvnw.cmd dependency:go-offline` | Dependency Goal | Pre-downloads all dependencies and plugins to the local repository (leveraged in Docker caching). |
+
+### 4. Spring Boot Maven Plugin (`spring-boot-maven-plugin`)
+Declared in `pom.xml`, this plugin powers critical application runtime packaging:
+- **Executable Fat JAR Repackaging**: Transforms standard Java archives into self-contained executable JARs with an embedded Apache Tomcat web server and all library JARs bundled under `BOOT-INF/lib/`.
+- **Custom Classloader**: Injects Spring Boot's `JarLauncher` so the application can run directly using `java -jar app.jar` without an external application server.
+- **Local Development Execution**: Powers the `.\mvnw.cmd spring-boot:run` command, linking local environment variables and database configurations.
+
+### 5. Maven's Role in CI/CD & Containerization
+- **In Jenkins CI/CD**:
+  - Stage `Compile`: Executes `.\mvnw.cmd clean compile`
+  - Stage `Run Tests`: Executes `.\mvnw.cmd test` and records `target/surefire-reports/*.xml` in the JUnit test report viewer.
+  - Stage `Package JAR`: Executes `.\mvnw.cmd package -DskipTests` and archives the resulting JAR artifact.
+- **In Docker Multi-Stage Build**:
+  - Layer 1: Copies `pom.xml` and runs `./mvnw dependency:go-offline -B` to cache dependencies in a dedicated Docker layer.
+  - Layer 2: Copies `src/` and runs `./mvnw clean package -DskipTests -B` to build the standalone production artifact.
 
 ---
 
