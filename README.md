@@ -1,278 +1,343 @@
-# CampusConnect — Campus Event Management Platform & CI/CD Pipeline
+# CampusConnect — Campus Event Management Platform & DevOps CI/CD Pipeline
 
-[![Java](https://img.shields.io/badge/Java-21-orange.svg)](https://www.oracle.com/java/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.9-brightgreen.svg)](https://spring.io/projects/spring-boot)
-[![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://www.docker.com/)
-[![Jenkins](https://img.shields.io/badge/Jenkins-CI%2FCD-red.svg)](https://www.jenkins.io/)
-[![MySQL](https://img.shields.io/badge/MySQL-8.0-blue.svg)](https://www.mysql.com/)
-[![Tests](https://img.shields.io/badge/Tests-59%20Passing-success.svg)](#testing)
-
-**CampusConnect** is a full-stack, enterprise-grade campus event management and digital ticketing web application. It automates college event discovery, real-time seat inventory booking, verified attendee pass issuance, and comprehensive administrative oversight.
-
-This project implements an **End-to-End DevOps CI/CD Pipeline** covering version control (Git/GitHub), automated build/testing (Maven), continuous integration (Jenkins), and containerization (Docker).
-
-> **Automated CI/CD Trigger Active**: Commits pushed to the `main` branch automatically trigger syntax validation, test execution, artifact packaging, and Docker container builds in Jenkins.
+<p align="center">
+  <img src="https://img.shields.io/badge/Java-21%20LTS-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 21" />
+  <img src="https://img.shields.io/badge/Spring_Boot-4.0.9-6DB33F?style=for-the-badge&logo=spring-boot&logoColor=white" alt="Spring Boot" />
+  <img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker" />
+  <img src="https://img.shields.io/badge/Jenkins-CI%2FCD-D24939?style=for-the-badge&logo=jenkins&logoColor=white" alt="Jenkins" />
+  <img src="https://img.shields.io/badge/MySQL-8.0-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL" />
+  <img src="https://img.shields.io/badge/Tests-59%20Passing-2ea44f?style=for-the-badge&logo=checkmarx&logoColor=white" alt="Tests 59 Passing" />
+</p>
 
 ---
 
-## Table of Contents
-- [System Architecture & Features](#system-architecture--features)
+## 📌 Executive Summary
+
+**CampusConnect** is a modern, enterprise-grade campus event management and digital ticketing web application. It automates college event discovery, real-time seat inventory reservation, verified digital attendee pass issuance, and comprehensive administrative oversight.
+
+The project features a complete **DevOps CI/CD Automation Pipeline** spanning Git/GitHub version control, Maven build lifecycle validation, automated unit and integration testing, Jenkins declarative CI/CD orchestration, and Docker containerization.
+
+> **🚀 Automated CI/CD Active**: Every commit pushed to the `main` branch automatically triggers Jenkins SCM polling (`* * * * *`), compiles source code, executes all 59 JUnit tests, packages the production JAR artifact, and builds a production-ready Docker container image.
+
+---
+
+## 📑 Project Documentation & Reports
+
+| Document | Format | Description |
+| :--- | :---: | :--- |
+| [**`CampusConnect_Documentation.docx`**](./CampusConnect_Documentation.docx) | Word `.docx` | Complete technical architecture, setup guide, execution workflows, and dependency usage specification. |
+| [**`devops_amrutha.pdf`**](./devops_amrutha.pdf) | PDF Report | DevOps Case Study report covering automated pipelines, containerization, and evaluation. |
+| [**`Jenkinsfile`**](./Jenkinsfile) | Declarative Pipeline | Multi-stage Jenkins pipeline configuration for automated build, test, and container packaging. |
+| [**`Dockerfile`**](./Dockerfile) | Multi-stage Docker | Minimal, secure Alpine Linux multi-stage runtime build with non-root security. |
+| [**`docker-compose.yml`**](./docker-compose.yml) | Compose Stack | Multi-container stack deploying the CampusConnect Web App and MySQL 8.0 server. |
+
+---
+
+## 🧭 Table of Contents
+
+- [📌 Executive Summary](#-executive-summary)
+- [📑 Project Documentation & Reports](#-project-documentation--reports)
+- [🏛️ System Architecture & Workflow](#️-system-architecture--workflow)
+- [✨ Key Features](#-key-features)
   - [Student Portal](#student-portal)
-  - [Admin Management Portal](#admin-management-portal)
-  - [Security & Authentication](#security--authentication)
-- [DevOps & CI/CD Toolchain](#devops--cicd-toolchain)
-- [Tech Stack](#tech-stack)
-- [Project Directory Structure](#project-directory-structure)
-- [Local Setup & Getting Started](#local-setup--getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Database Configuration](#database-configuration)
-  - [Running the Application](#running-the-application)
-  - [Default Credentials](#default-credentials)
-- [Containerization with Docker](#containerization-with-docker)
-  - [Multi-Stage Dockerfile](#multi-stage-dockerfile)
-  - [One-Click Stack with Docker Compose](#one-click-stack-with-docker-compose)
-  - [Standalone Docker Container](#standalone-docker-container)
-- [Jenkins CI/CD Pipeline](#jenkins-cicd-pipeline)
-- [Testing & Quality Assurance](#testing--quality-assurance)
+  - [Admin Management Suite](#admin-management-suite)
+  - [Security & RBAC](#security--rbac)
+- [🔄 DevOps CI/CD Pipeline](#-devops-cicd-pipeline)
+- [🛠️ Technology Stack](#️-technology-stack)
+- [📦 Project Directory Structure](#-project-directory-structure)
+- [⚡ Quick Start & Execution Modes](#-quick-start--execution-modes)
+  - [Port Assignment Matrix](#port-assignment-matrix)
+  - [1. Running Natively via Maven (Port 8081)](#1-running-natively-via-maven-port-8081)
+  - [2. Running via Docker Container (Port 8082)](#2-running-via-docker-container-port-8082)
+  - [3. Running Full Stack with Docker Compose](#3-running-full-stack-with-docker-compose)
+- [⚙️ Prerequisites & Environment Setup](#️-prerequisites--environment-setup)
+- [🔐 Default System Credentials](#-default-system-credentials)
+- [📚 Dependencies Usage Specification](#-dependencies-usage-specification)
+- [🧪 Testing & Quality Assurance](#-testing--quality-assurance)
+- [📄 License](#-license)
 
 ---
 
-## System Architecture & Features
+## 🏛️ System Architecture & Workflow
+
+```mermaid
+flowchart TD
+    User["Student / Administrator Browser"] -->|HTTP Requests| Sec["Spring Security 6 (RBAC & CSRF)"]
+    
+    subgraph AppServer ["CampusConnect Spring Boot App (:8081 / :8082)"]
+        Sec -->|Public Routes| AuthCtrl["AuthController (/login, /register)"]
+        Sec -->|ROLE_STUDENT| StdCtrl["Student Controllers (/explore, /events, /my-registrations)"]
+        Sec -->|ROLE_ADMIN| AdmCtrl["Admin Controllers (/admin/dashboard, /admin/events, /admin/users)"]
+        
+        AuthCtrl --> SvcLayer["Service Layer (EventService, RegistrationService, EmailService)"]
+        StdCtrl --> SvcLayer
+        AdmCtrl --> SvcLayer
+        
+        SvcLayer --> Repo["Spring Data JPA Repositories"]
+        SvcLayer --> Mail["Email Notification Service"]
+    end
+    
+    Repo -->|HikariCP / JDBC| DB[("MySQL 8.0 Database (Port 3306)")]
+    Mail -.->|SMTP / Fallback Log| Notification["Attendee Email Notifications"]
+```
+
+---
+
+## ✨ Key Features
 
 ### Student Portal
-- **Interactive Event Catalog**: Filter events by category (*Technical, Workshop, Hackathon, Cultural*), keyword, or schedule.
-- **Real-Time Seat Management**: Prevents overbooking using database transactions; displays dynamic remaining seat indicators.
-- **Digital Pass Issuance**: Generates a verified digital event pass with a formatted reference code (`CC-REG-X`) upon registration.
-- **My Registrations Dashboard**: View active, upcoming, and past passes with options to view digital passes or cancel registrations.
-- **Email Confirmations**: Dispatches automated booking confirmation emails with event details and entrance pass codes.
+- **Interactive Event Catalog**: Dynamic search and category filters (*Technical, Workshop, Hackathon, Cultural*).
+- **Real-Time Seat Management**: Prevents overbooking using database transactions with remaining seat counters.
+- **Verified Digital Passes**: Generates formatted digital event passes with unique reference codes (e.g., `CC-REG-55`).
+- **Attendee Dashboard**: Real-time overview of active, upcoming, and past event passes with digital ticket views and cancellation options.
+- **Booking Confirmations**: Dispatches automated booking confirmation emails with venue details and schedule information.
 
-### Admin Management Portal
-- **Key Metrics Dashboard**: Instant KPI cards for total events, active registrations, verified students, and capacity alerts.
-- **Event Lifecycle Workspace**: Create, edit, publish (`OPEN`), cancel (`CANCELLED`), close, or archive events.
-- **Registrations & Attendee Rosters**: Search attendee lists by student name, roll number, or pass code; filter by confirmation status; export attendee data.
-- **Student Account Management**: Manage student profiles, view pass histories, and toggle account activation.
-- **Visual Analytics & Reports**: Graphical visual charts (Chart.js) depicting event popularity, registration status distribution, and capacity utilization.
+### Admin Management Suite
+- **KPI Summary Dashboard**: Real-time metrics for total events, active registrations, registered students, and capacity alerts.
+- **Event Lifecycle Operations**: Full lifecycle control — create, edit, publish (`OPEN`), cancel (`CANCELLED`), or mark completed.
+- **Attendee Roster Management**: Search registrations by student name, roll number, or pass code; filter by status; export lists.
+- **Student User Administration**: Search student accounts, inspect registration histories, and toggle active/disabled states.
+- **Visual Analytics & Reports**: Graphical interactive charts (Chart.js) depicting registration trends and capacity utilization.
 
-### Security & Authentication
-- **Role-Based Access Control (RBAC)**: Strict segregation between `ROLE_STUDENT` and `ROLE_ADMIN`.
-- **Password Protection**: BCrypt one-way hashing for all stored credentials.
-- **Session Security & CSRF**: Built with Spring Security 6, session fixation protection, and CSRF token verification.
+### Security & RBAC
+- **Strict Role-Based Access Control**: Clean separation between `ROLE_STUDENT` and `ROLE_ADMIN`.
+- **Password Protection**: BCrypt one-way hashing with salt factor 10.
+- **CSRF & Session Hardening**: Enforces CSRF token verification and session fixation protection on all state-altering forms.
 
 ---
 
-## DevOps & CI/CD Toolchain
+## 🔄 DevOps CI/CD Pipeline
 
-The project satisfies an end-to-end DevOps case study workflow:
+The project implements a complete, automated DevOps delivery pipeline:
 
 ```mermaid
 flowchart LR
-    A["Developer Workstation"] -->|1. Git Commit & Push| B["GitHub Repository"]
-    B -->|2. Webhook / SCM Poll| C["Jenkins CI/CD Server"]
-    subgraph Pipeline ["Jenkins Pipeline Stages"]
-        C1["Compile Code"] --> C2["Run 59 Tests"]
-        C2 --> C3["Package JAR"]
-        C3 --> C4["Build Docker Image"]
+    Dev["Developer Workstation"] -->|1. git push origin main| GH["GitHub Repository"]
+    GH -->|2. Automated SCM Poll| Jen["Jenkins CI/CD Server (:8080)"]
+    
+    subgraph JenkinsPipeline ["Jenkins Declarative Pipeline"]
+        S1["1. Checkout SCM"] --> S2["2. Compile Source"]
+        S2 --> S3["3. Run 59 Tests"]
+        S3 --> S4["4. Package JAR"]
+        S4 --> S5["5. Build Docker Image"]
     end
-    C --> C1
-    C4 -->|3. Container Image| D["Docker Engine"]
-    D -->|4. Deploy Container| E["CampusConnect App :8082"]
+    
+    Jen --> S1
+    S5 -->|Tagged Image| DkEngine["Docker Engine"]
+    DkEngine -->|Deploy Container| Prod["Containerized App (:8082)"]
 ```
 
-1. **Version Control**: Git for branch management and GitHub for remote repository hosting.
-2. **Build Tool**: Apache Maven (`mvnw`) for dependency resolution, compilation, and packaging.
-3. **Continuous Integration**: Jenkins declarative pipeline automating compilation, test validation, and artifact generation.
-4. **Containerization**: Multi-stage Dockerfile producing a secure, minimal Alpine JRE container image.
-5. **Orchestration**: Docker Compose automating multi-container deployment with MySQL 8.0.
+### Jenkins Pipeline Stages:
+1. **Checkout SCM**: Checks out the latest source code from GitHub `main`.
+2. **Compile**: Validates Java 21 syntax and compiles classes via `mvnw clean compile`.
+3. **Run Tests**: Executes 59 JUnit 5 and Spring Boot integration tests; publishes XML reports to Jenkins.
+4. **Package JAR**: Packages the executable Spring Boot fat JAR into `target/` and archives it.
+5. **Build Docker Image**: Builds the lightweight Alpine production container image tagged as `campusconnect:latest`.
 
 ---
 
-## Tech Stack
+## 🛠️ Technology Stack
 
-| Layer | Technologies |
-| :--- | :--- |
-| **Backend Framework** | Spring Boot 4.0.9 (Spring MVC, Spring Data JPA, Spring Security) |
-| **Java Platform** | Java 21 (LTS) |
-| **View Engine** | Thymeleaf 3.1+ & Thymeleaf Extras Spring Security |
-| **Frontend Styling** | Bootstrap 5.3, Bootstrap Icons, Plus Jakarta Sans, Custom CSS |
-| **Data Visualizations** | Chart.js 4.4 |
-| **Persistence / ORM** | Hibernate 7, Spring Data JPA |
-| **Database** | MySQL 8.0 (MySQL Connector/J) |
-| **Testing** | JUnit 5, Spring Boot Test, Mockito, Spring Security Test |
-| **Build Automation** | Maven Wrapper 3.9+ |
-| **Containerization** | Docker, Docker Compose, Eclipse Temurin 21 Alpine |
-| **CI/CD Automation** | Jenkins Declarative Pipeline |
+| Layer | Component | Version | Purpose |
+| :--- | :--- | :---: | :--- |
+| **Backend** | Spring Boot | 4.0.9 | Web MVC, Data JPA, Security, and REST APIs |
+| **Runtime** | Eclipse Temurin JDK | Java 21 (LTS) | Core platform and compiler |
+| **View Engine** | Thymeleaf | 3.1+ | Server-side dynamic HTML rendering |
+| **Security** | Spring Security | 6.x | RBAC authentication, authorization, and CSRF defense |
+| **Persistence** | Hibernate ORM | 7.x | Relational entity mapping and transaction management |
+| **Database** | MySQL Server | 8.0 | Relational database storage |
+| **Frontend UI** | Bootstrap & Icons | 5.3 | Responsive UI components and layout styling |
+| **Analytics** | Chart.js | 4.4 | Interactive reporting charts in Admin Workspace |
+| **Build Tool** | Apache Maven | 3.9+ | Dependency resolution and artifact lifecycle |
+| **CI/CD** | Jenkins | 2.4+ LTS | Automated pipeline continuous integration |
+| **Container** | Docker & Compose | 24.0+ | Multi-stage image build and multi-container orchestration |
 
 ---
 
-## Project Directory Structure
+## 📦 Project Directory Structure
 
 ```text
 campusconnect/
-├── .mvn/wrapper/                 # Maven wrapper binaries
+├── .mvn/wrapper/                 # Maven wrapper binaries & properties
 ├── src/
 │   ├── main/
 │   │   ├── java/com/campusconnect/campusconnect/
-│   │   │   ├── config/           # Security, MVC, and Data Initializer configs
+│   │   │   ├── config/           # SecurityConfig, MvcConfig, DataInitializer
 │   │   │   ├── controller/       # Admin, Auth, Event, Home, Registration controllers
-│   │   │   ├── dto/              # Forms and transfer objects (EventForm, DashboardStatsDto)
-│   │   │   ├── exception/        # Custom domain exceptions
+│   │   │   ├── dto/              # Transfer objects (EventForm, DashboardStatsDto)
+│   │   │   ├── exception/        # Custom domain exception handlers
 │   │   │   ├── model/            # JPA Entities (User, Event, EventRegistration, Role, EventStatus)
-│   │   │   ├── repository/       # Spring Data JPA repositories
-│   │   │   ├── service/          # Business logic (EventService, RegistrationService, EmailService)
-│   │   │   ├── CampusconnectApplication.java
-│   │   │   └── Event.java
+│   │   │   ├── repository/       # Spring Data JPA interfaces
+│   │   │   └── service/          # Business services (Event, Registration, Email)
 │   │   └── resources/
-│   │       ├── static/css/       # Custom SaaS design system (style.css)
-│   │       ├── templates/        # Thymeleaf HTML views
-│   │       │   ├── admin/        # Dashboard, events-list, registrations, users, reports
-│   │       │   ├── auth/         # Login and register pages
-│   │       │   ├── events/       # Explore directory, details, booking modals
-│   │       │   ├── fragments/    # Navbar, layout headers, footers
-│   │       │   ├── home/         # Landing and featured events
-│   │       │   └── registrations/# My registrations and digital passes
-│   │       └── application.properties # Environment-driven application settings
+│   │       ├── static/css/       # Custom design system (style.css)
+│   │       ├── templates/        # Thymeleaf HTML views (admin, auth, events, fragments)
+│   │       └── application.properties # Database, server, and mail configuration
 │   └── test/java/com/campusconnect/campusconnect/
-│       ├── controller/           # Web MVC controller tests
-│       ├── security/             # Role authorization and access tests
-│       └── service/              # Unit tests (Event, Registration, Email services)
-├── Dockerfile                    # Multi-stage production container build
-├── .dockerignore                 # Docker context exclusion rules
-├── docker-compose.yml            # Multi-container stack (App + MySQL)
-├── Jenkinsfile                   # Declarative CI/CD pipeline script
+│       ├── controller/           # Web MVC mock endpoint tests
+│       ├── security/             # Role authorization and access boundary tests
+│       └── service/              # Business unit tests (Event, Registration, Email)
+├── CampusConnect_Documentation.docx # Comprehensive Word documentation manual
+├── devops_amrutha.pdf            # DevOps project and case study report
+├── Dockerfile                    # Multi-stage production container build definition
+├── .dockerignore                 # Container build exclusion rules
+├── docker-compose.yml            # Multi-container service stack (App + MySQL)
+├── Jenkinsfile                   # Declarative CI/CD pipeline automation script
 ├── mvnw / mvnw.cmd               # Cross-platform Maven wrapper scripts
-├── pom.xml                       # Maven dependency and plugin descriptors
+├── pom.xml                       # Maven dependencies and build plugins
+├── run-maven.bat                 # 1-click batch launcher for Maven (Port 8081)
+├── run-docker.bat                # 1-click batch launcher for Docker (Port 8082)
 └── README.md                     # Project documentation
 ```
 
 ---
 
-## Local Setup & Getting Started
+## ⚡ Quick Start & Execution Modes
 
-### Prerequisites
-- **JDK 21** installed and configured on your `PATH`.
-- **MySQL 8.0** server running locally (or via Docker).
-- **Git** version control system.
+### Port Assignment Matrix
+To ensure local development and container testing can operate simultaneously without socket conflicts, ports are permanently separated:
 
-### Database Configuration
-Ensure a MySQL database named `campusconnect` exists:
-```sql
-CREATE DATABASE campusconnect CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-Update your database credentials in `src/main/resources/application.properties` or set them via environment variables:
-```properties
-spring.datasource.url=${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/campusconnect}
-spring.datasource.username=${SPRING_DATASOURCE_USERNAME:root}
-spring.datasource.password=${SPRING_DATASOURCE_PASSWORD:}
-server.port=${SERVER_PORT:8081}
-```
-
-### Running the Application
-
-Using the bundled Maven wrapper:
-
-* **Windows (PowerShell / CMD)**:
-  ```powershell
-  .\mvnw.cmd spring-boot:run
-  ```
-* **Linux / macOS**:
-  ```bash
-  chmod +x mvnw
-  ./mvnw spring-boot:run
-  ```
-
-Access the application in your browser at: **`http://localhost:8081`**
-
-### Default Credentials
-
-The system automatically initializes default accounts on first run:
-
-| Role | Username / Email | Password | Access Area |
-| :--- | :--- | :--- | :--- |
-| **Administrator** | `admin@campusconnect.edu` | `Admin@12345` | `/admin/**` (Full Admin Management) |
-| **Student (Demo)** | `student@college.edu` | `Student@123` | `/explore`, `/registrations/**` |
+| Environment | Host Port | Target URL | Launch Method |
+| :--- | :---: | :---: | :--- |
+| **Native Maven** | `8081` | `http://localhost:8081` | `run-maven.bat` or `.\mvnw.cmd spring-boot:run` |
+| **Docker Container** | `8082` | `http://localhost:8082` | `run-docker.bat` or `docker run ...` |
+| **Jenkins CI/CD** | `8080` | `http://localhost:8080` | Windows Service / Web Console |
+| **MySQL Database** | `3306` | `localhost:3306` | MySQL Server / XAMPP / Docker |
 
 ---
 
-## Containerization with Docker
+### 1. Running Natively via Maven (Port 8081)
 
-### Multi-Stage Dockerfile
-The project uses a two-stage Docker build to keep images minimal and secure:
-1. **Build Stage (`eclipse-temurin:21-jdk-alpine`)**: Resolves dependencies and compiles the application JAR.
-2. **Runtime Stage (`eclipse-temurin:21-jre-alpine`)**: Runs the standalone JAR under a dedicated non-root user (`appuser`).
+**Option A (1-Click Batch File)**:
+Double-click [`run-maven.bat`](./run-maven.bat) in the project root.
 
-### One-Click Stack with Docker Compose
-To launch both the **CampusConnect Web App** and a dedicated **MySQL 8.0** database container:
+**Option B (Command Line)**:
+```powershell
+# Windows PowerShell / CMD
+.\mvnw.cmd spring-boot:run
+
+# Linux / macOS
+chmod +x mvnw
+./mvnw spring-boot:run
+```
+
+Access the native application at: **`http://localhost:8081`**
+
+---
+
+### 2. Running via Docker Container (Port 8082)
+
+**Option A (1-Click Batch File)**:
+Double-click [`run-docker.bat`](./run-docker.bat) in the project root.
+
+**Option B (Manual Commands)**:
+```powershell
+# 1. Build the production Docker image
+docker build -t campusconnect:latest .
+
+# 2. Run the container mapped to port 8082
+docker run -d -p 8082:8081 --name campusconnect-app campusconnect:latest
+```
+
+> **Note**: The Dockerfile automatically pre-configures `host.docker.internal:3306` so the container connects seamlessly to your host MySQL database without requiring manual environment flags.
+
+Access the containerized application at: **`http://localhost:8082`**
+
+---
+
+### 3. Running Full Stack with Docker Compose
+
+To run both the application and an isolated MySQL 8.0 database in separate containers:
 
 ```powershell
-# Build image and start all containers in background
+# Build images and start multi-container stack in background
 docker compose up --build -d
 
-# Check running container status
+# Check running services
 docker compose ps
 
-# View live container logs
+# View live application logs
 docker compose logs -f app
 
-# Tear down the stack
+# Stop all containers and network
 docker compose down
 ```
 
-### Standalone Docker Container
-To manually build and run the container:
-
-```powershell
-# 1. Build the Docker image
-docker build -t campusconnect:latest .
-
-# 2. Run container mapped to port 8081
-docker run -d -p 8081:8081 --name campusconnect-app `
-  -e SPRING_DATASOURCE_URL="jdbc:mysql://host.docker.internal:3306/campusconnect" `
-  -e SPRING_DATASOURCE_USERNAME="root" `
-  -e SPRING_DATASOURCE_PASSWORD="" `
-  campusconnect:latest
-```
+Access Compose app at: **`http://localhost:8082`**
 
 ---
 
-## Jenkins CI/CD Pipeline
+## ⚙️ Prerequisites & Environment Setup
 
-The project includes a ready-to-use [`Jenkinsfile`](./Jenkinsfile) that defines a multi-stage declarative pipeline:
-
-| Stage | Command / Action | Description |
-| :--- | :--- | :--- |
-| **1. Checkout SCM** | `checkout scm` | Pulls latest commit from the Git repository. |
-| **2. Compile** | `.\mvnw.cmd clean compile` | Validates syntax and compiles Java source classes. |
-| **3. Automated Tests** | `.\mvnw.cmd test` | Runs the test suite; records XML reports in JUnit plugin. |
-| **4. Package JAR** | `.\mvnw.cmd package -DskipTests` | Packages executable JAR and archives it as a build artifact. |
-| **5. Docker Build** | `docker build -t campusconnect:latest .` | Assembles the production Docker container image. |
-
-### Running the Pipeline in Jenkins Website:
-1. Navigate to `http://localhost:8080`.
-2. Click **New Item** ➔ Choose **Pipeline** ➔ Name it `CampusConnect-CI-CD`.
-3. Under the **Pipeline** configuration, choose **Pipeline script from SCM** (point to your Git repo) or paste the script directly.
-4. Click **Build Now** to execute the pipeline and view the visual stage progression.
+1. **Java Development Kit (JDK 21)**:
+   - Install Eclipse Temurin JDK 21 or Oracle JDK 21.
+   - Verify via `java -version` and `javac -version`.
+2. **Git**:
+   - Install Git and verify via `git --version`.
+3. **Database (MySQL 8.0 or XAMPP)**:
+   - Ensure MySQL service is running on port `3306`.
+   - Create the database schema:
+     ```sql
+     CREATE DATABASE IF NOT EXISTS campusconnect CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+     ```
+4. **Docker Desktop**:
+   - Ensure Docker Desktop is installed with the WSL 2 backend enabled and the engine is running.
+5. **Jenkins**:
+   - Ensure Jenkins is running on port `8080`.
 
 ---
 
-## Testing & Quality Assurance
+## 🔐 Default System Credentials
 
-The application includes an automated test suite verifying business logic, authorization rules, and HTTP endpoints:
+Default accounts are automatically seeded on application startup:
+
+| Role | Email / Username | Password | Access Area |
+| :--- | :--- | :--- | :--- |
+| **Administrator** | `admin@campusconnect.edu` | `Admin@12345` | `/admin/**` (Full Administrative Suite) |
+| **Student (Demo)** | `student@college.edu` | `Student@123` | `/explore`, `/events/**`, `/my-registrations/**` |
+| **Guest Student** | `diya.patel@college.edu` | `Student@123` | Student Portal Access |
+
+---
+
+## 📚 Dependencies Usage Specification
+
+All libraries are defined in [`pom.xml`](./pom.xml) and resolved by Maven:
+
+| Dependency Artifact | Purpose & Role in CampusConnect |
+| :--- | :--- |
+| **`spring-boot-starter-webmvc`** | Core web framework providing `DispatcherServlet`, REST controllers (`@Controller`, `@GetMapping`), request routing, and JSON/Form converters. |
+| **`spring-boot-starter-data-jpa`** | Simplifies database operations using Spring Data repositories, EntityManager, and declarative transaction management (`@Transactional`). |
+| **`mysql-connector-j`** | Official MySQL 8/9 JDBC driver enabling high-performance connection pooling via HikariCP. |
+| **`spring-boot-starter-thymeleaf`** | Server-side template engine that dynamically compiles HTML5 views with models without requiring a Node.js server. |
+| **`thymeleaf-extras-springsecurity6`** | Provides Thymeleaf security dialects (`sec:authorize="hasRole('ADMIN')"`, `sec:authentication="name"`) for conditional UI rendering. |
+| **`spring-boot-starter-security`** | Enterprise-grade security handling HTTP basic and form-based authentication, CSRF validation, and BCrypt password encryption. |
+| **`spring-boot-starter-validation`** | Jakarta Bean Validation (Hibernate Validator) validating user input forms (`@NotBlank`, `@Min`, `@Email`, `@Size`). |
+| **`spring-boot-starter-mail`** | Provides `JavaMailSender` for sending pass confirmation emails, with graceful simulation fallback when SMTP is disabled. |
+| **`spring-boot-starter-*-test`** | Suite of test frameworks (JUnit 5, Mockito, Spring Security Test, MockMvc) for testing web layers and business logic. |
+
+---
+
+## 🧪 Testing & Quality Assurance
+
+The application includes an automated test suite executed during both Maven builds and the Jenkins CI/CD pipeline:
 
 ```powershell
 .\mvnw.cmd test
 ```
 
-### Test Coverage Highlights:
-- **`EventServiceTest`**: Validates event creation, capacity tracking, seat decrementation, status transitions, and search filters.
-- **`RegistrationServiceTest`**: Tests registration flow, duplicate prevention, capacity enforcement, and pass cancellation.
-- **`EmailServiceTest`**: Validates simulated and SMTP notification dispatch logic.
-- **`SecurityAccessTest`**: Verifies role permissions, anonymous restrictions, student boundaries, and admin-only endpoint protection.
-- **`WebControllersTest`**: Integration tests across web views and form submissions.
+### Test Suite Execution Summary:
 
-**Total Tests**: `59 Tests Run, 0 Failures, 0 Errors, 0 Skipped`.
+| Test Class | Tests Run | Failures | Scope & Functionality Tested |
+| :--- | :---: | :---: | :--- |
+| **`EventServiceTest`** | 12 | 0 | Event creation, capacity updates, deadline enforcement, status transitions |
+| **`RegistrationServiceTest`** | 13 | 0 | Pass registration, duplicate prevention, capacity enforcement, cancellation |
+| **`EmailServiceTest`** | 4 | 0 | Booking confirmation emails, simulated and live SMTP dispatch |
+| **`SecurityAccessTest`** | 8 | 0 | Role permissions, anonymous route restrictions, admin boundaries |
+| **`WebControllersTest`** | 21 | 0 | Web view rendering, form submissions, redirects, flash attributes |
+| **`CampusconnectApplicationTests`** | 1 | 0 | Spring context bootstrap, database connectivity, and queries |
+| **Total Test Suite** | **59** | **0** | **100% Pass Rate across all unit and integration tests** |
 
 ---
 
-## License
-This project is developed for educational and academic evaluation purposes.
+## 📄 License
+This project is developed for educational, academic evaluation, and DevOps portfolio purposes.
